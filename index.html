@@ -338,6 +338,9 @@ footer p{background:rgba(255,251,242,.6);border:2px dashed var(--oak);border-rad
 .pl .av,.say .av{background-size:118% auto!important;background-position:50% 4%!important;background-color:#FFF6DA!important}
 .cpic{aspect-ratio:auto!important;height:clamp(100px,16vh,140px);max-width:280px;margin:12px auto 0!important;width:100%;display:flex!important;align-items:center;justify-content:center;position:relative}
 .cpic img{position:absolute;inset:0;width:100%!important;height:100%!important;padding:8px;box-sizing:border-box;object-fit:contain}
+.pl{font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pl:active{transform:translateY(2px)}
+.pl .pn{display:block;font:18px/1 Jua,sans-serif;padding:2px;color:var(--bark)}
 </style>
 </head>
 <body>
@@ -1198,7 +1201,7 @@ $('passbtn').addEventListener('click',()=>{paused=true;keys={};target=null;cur=n
 
 /* ---------- HUD + passport ---------- */
 function renderPlayers(){
- $('players').innerHTML=S.names.map((n,i)=>`<label class="pl${S.turn===i?' on':''}"><span class="av" style="background-image:url(${ART[i?'k_s_front1':'k_h_front1']})"></span><span class="nm"><input id="name${i}" value="${esc(n)}" maxlength="8" aria-label="${i+1}번 탐험가 이름"><small>${S.turn===i?'탐험 중':'교대 대기'}</small></span><b>${ICS.tang}${S.score[i]}</b></label>`).join('');
+ $('players').innerHTML=S.names.map((n,i)=>`<button type="button" data-turn="${i}" class="pl${S.turn===i?' on':''}" aria-pressed="${S.turn===i}"><span class="av" style="background-image:url(${ART[i?'k_s_front1':'k_h_front1']})"></span><span class="nm"><span class="pn">${esc(n)}</span><small>${S.turn===i?'탐험 중':'눌러서 교대'}</small></span><b>${ICS.tang}${S.score[i]}</b></button>`).join('');
 }
 function renderCounts(){
  $('c1').innerHTML=`${ICS.pin}${cnt(PLACES)}/${PLACES.length}`;$('c2').innerHTML=`${ICS.fork}${cnt(FOODS)}/${FOODS.length}`;$('c3').innerHTML=`${ICS.tang}${Object.keys(S.found).length}/${GOLD.length}`;$('passbtn').setAttribute('aria-label',`여권 열기: 장소 ${cnt(PLACES)}곳, 맛집 ${cnt(FOODS)}곳, 숨은 귤 ${Object.keys(S.found).length}개`);
@@ -1522,8 +1525,8 @@ function slotPick(id,fromModal){
  if(S.goal)toast(`${STOPS.find(s=>s.id===id).name}(으)로 가자!`);
 }
 $('passbody').addEventListener('click',e=>{const b=e.target.closest('.slot');if(b)slotPick(b.dataset.id,false)});
-$('players').addEventListener('input',e=>{const m=e.target.id.match(/^name(\d)$/);if(m){S.names[+m[1]]=e.target.value||(m[1]==='0'?'하령':'신우');renderCounts();save()}});
-$('players').addEventListener('change',renderPlayers);
+$('players').addEventListener('click',e=>{const b=e.target.closest('[data-turn]');if(!b)return;const i=+b.dataset.turn;if(i===S.turn)return;S.turn=i;target=null;keys={};renderPlayers();renderCounts();save();toast(S.names[i]+' 차례! 앞장서서 탐험해요');SND.play('near')});
+
 $('reset').addEventListener('click',()=>{const b=$('reset');if(b.dataset.sure){S.score=[0,0];S.done={};S.found={};S.heard={};S.turn=0;S.goal=null;kids.forEach((k,i)=>{k.x=START[i][0];k.y=START[i][1]});cam.x=kids[0].x;cam.y=kids[0].y;delete b.dataset.sure;b.textContent='처음부터 다시 하기';render()}else{b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르면 지워져요'}});
 
 function loadImgs(){return Promise.all(Object.entries(ART).map(([k,d])=>new Promise(r=>{const im=new Image();im.onload=()=>{imgs['art_'+k]=im;r()};im.onerror=r;im.src=d})).concat(Object.entries(IC).map(([k,svg])=>new Promise(r=>{const im=new Image();im.onload=()=>{imgs[k]=im;r()};im.onerror=r;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'))}))))}
