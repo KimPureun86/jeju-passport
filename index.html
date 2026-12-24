@@ -1228,7 +1228,7 @@ function renderCounts(){
 }
 function book(list,cls,title,color,stampTxt){const n=cnt(list);
  return `<div class="book ${cls}"><h3>${title}<span>${n} / ${list.length}</span></h3><div class="bar"><i style="width:${n/list.length*100}%;background:${color}"></i></div><div class="grid">${list.map(s=>`<button class="slot${S.done[s.id]?' done':''}${S.goal===s.id&&!S.done[s.id]?' goal':''}" type="button" data-id="${s.id}">${pic(s)}<span>${s.name}</span>${S.done[s.id]?`<span class="stamp">${stampTxt}</span>`:''}</button>`).join('')}</div></div>`}
-function passHTML(){return book(PLACES,'place','가 볼 곳 도장','#D96B43','참잘<br>했어')+book(FOODS,'food','먹어 볼 것 도장','#3AA19B','냠냠<br>완료')}
+function passHTML(){return book(PLACES,'place','가 볼 곳 도장','#D96B43','탐험<br>완료')+book(FOODS,'food','먹어 볼 것 도장','#3AA19B','냠냠<br>완료')}
 function renderPass(){
  $('passbody').innerHTML=passHTML();$('pcount').textContent=`${cnt(STOPS)} / ${STOPS.length}`;
  const c=$('cert'),n=cnt(STOPS);
