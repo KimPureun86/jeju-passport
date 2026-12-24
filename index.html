@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>제주 탐험 여권</title>
+<title>하령·신우의 제주 대모험</title>
 <meta name="claude:search" content="두 아이 캐릭터가 위에서 내려다본 넓은 제주 섬을 걸어 다니며 장소에 가까이 가면 이야기와 퀴즈가 열리는 어린이 탐험 게임입니다. 휴대폰 화면을 눌러 걸어가 잠수함, 유리 화병·접시 만들기, 귤밭, 성산일출봉 같은 곳을 찾고, 숨은 귤을 줍고 돌하르방의 이야기를 들으며 장소 도장과 맛집 도장을 따로 모읍니다. 가상공간 RPG 스타일의 여행 준비용 교육 게임입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
@@ -217,6 +217,7 @@ body{background:linear-gradient(45deg,rgba(198,139,89,.08) 25%,transparent 25%),
 header{color:var(--bark)}
 header .top{flex-direction:column;align-items:stretch;gap:10px}
 .brand{display:flex;align-items:center;gap:8px}
+.brand h1 small{display:block;font-size:17px;line-height:20px;letter-spacing:0;color:#8A5A2B}
 .brand .ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--honey);border:3px solid var(--bark);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 3px 0 var(--bark);flex:none}
 .brand .ico svg{width:20px;height:20px}
 header h1{color:var(--bark);text-shadow:none;font-size:30px;line-height:36px;letter-spacing:-.25px}
@@ -355,7 +356,7 @@ footer p{background:rgba(255,251,242,.6);border:2px dashed var(--oak);border-rad
  <div class="wrap">
   <div class="top">
    <div>
-    <div class="brandrow"><div class="brand"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#4A2810" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg></span><h1>제주 탐험 여권</h1></div><div class="snd"><button class="sb" id="bgmbtn" type="button" aria-pressed="true" aria-label="배경음악"><svg viewBox="0 0 24 24" fill="#4A2810"><path d="M9 17.5V5.5l11-2.5v12" fill="none" stroke="#4A2810" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6.3" cy="17.6" rx="3.2" ry="2.6"/><ellipse cx="17.3" cy="15.1" rx="3.2" ry="2.6"/></svg></button><button class="sb" id="sfxbtn" type="button" aria-pressed="true" aria-label="효과음"><svg viewBox="0 0 24 24" fill="none" stroke="#4A2810" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="#4A2810"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></button></div></div>
+    <div class="brandrow"><div class="brand"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#4A2810" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg></span><h1 aria-label="하령·신우의 제주 대모험"><small>하령·신우의</small>제주 대모험</h1></div><div class="snd"><button class="sb" id="bgmbtn" type="button" aria-pressed="true" aria-label="배경음악"><svg viewBox="0 0 24 24" fill="#4A2810"><path d="M9 17.5V5.5l11-2.5v12" fill="none" stroke="#4A2810" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6.3" cy="17.6" rx="3.2" ry="2.6"/><ellipse cx="17.3" cy="15.1" rx="3.2" ry="2.6"/></svg></button><button class="sb" id="sfxbtn" type="button" aria-pressed="true" aria-label="효과음"><svg viewBox="0 0 24 24" fill="none" stroke="#4A2810" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="#4A2810"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></button></div></div>
     <p>제주 섬을 걸어 다니며 장소를 찾아가 보자. 가까이 가면 이야기와 퀴즈가 열려요!</p>
    </div>
    <div class="players" id="players"></div>
