@@ -157,6 +157,12 @@ footer{color:#bfe2e7;font-size:14px}
 .st svg{width:100%;height:100%}.st.next{opacity:1;filter:drop-shadow(0 0 8px #ffe14d)}.st.ok{opacity:.9}
 .me2{position:absolute;width:22px;height:22px;margin:-30px 0 0 -11px;border-radius:50%;background:#ff6f91;border:3px solid #fff;transition:left .3s,top .3s;pointer-events:none}
 .art{width:100%;height:auto;border-radius:16px;display:block;touch-action:manipulation}
+.spk{display:inline-grid;place-items:center;width:46px;height:46px;margin-left:6px;vertical-align:middle;border-radius:50%;border:3px solid #4A2810;background:#FFF6DC;box-shadow:0 3px 0 #4A2810;cursor:pointer;padding:0;flex:none}
+.spk svg{width:26px;height:26px}.spk:active{transform:translateY(2px);box-shadow:0 1px 0 #4A2810}
+.spk.on{background:#9FE8C2;animation:spk 1s ease-in-out infinite}.spk.on .w1,.spk.on .w2{animation:spkw .8s ease-in-out infinite}.spk.on .w2{animation-delay:.2s}
+@keyframes spk{50%{transform:scale(1.08)}}@keyframes spkw{50%{opacity:.2}}
+.reading{background:#FFF0B8;border-radius:10px;box-shadow:0 0 0 4px #FFF0B8;transition:background .2s}
+.qhead .spk{margin-left:auto}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.chips span{padding:4px 12px;border-radius:999px;border:2px solid var(--line);font:16px Jua,sans-serif}.chips .ok{background:#d9f5df;border-color:var(--leaf);color:#123d1d}
 .grill{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;border-radius:18px;background:repeating-linear-gradient(90deg,#2b2f33 0 10px,#555b60 10px 14px)}
 .gm{aspect-ratio:1.4;border:0;border-radius:12px;background:rgba(0,0,0,.25);cursor:pointer;padding:6px}.gm svg{width:100%;height:100%}
@@ -613,7 +619,13 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S={v:2,names:['하령','신우'],score:[0,0],done:{},turn:0,pos:null,goal:null,found:{},heard:{}};
 function load(d){let t=d;if(!(t&&t.names)){try{t=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
  if(t&&t.names){if(t.v!==2){t.pos=null;t.v=2;if(t.names[0]==='첫째')t.names[0]='하령';if(t.names[1]==='둘째')t.names[1]='신우'}S=Object.assign(S,t);S.found=S.found||{};S.heard=S.heard||{}}}
-function save(){S.pos=kids.map(k=>[Math.round(k.x),Math.round(k.y)]);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){S.pos=kids.map(k=>[Math.round(k.x),Math.round(k.y)]);S.at=Date.now();const j=JSON.stringify(S);try{localStorage.setItem(KEY,j)}catch(e){}IDB.put(j)}
+const prog=t=>t&&t.names?Object.keys(t.done||{}).length*100+Object.keys(t.found||{}).length+Object.keys(t.heard||{}).length+(t.score||[0,0]).reduce((a,b)=>a+b,0):-1;
+const IDB=(()=>{let dbp=null;const db=()=>dbp||(dbp=new Promise((r,j)=>{try{const q=indexedDB.open('jeju-passport',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}catch(e){j(e)}}));
+ return {put(j){db().then(d=>{d.transaction('kv','readwrite').objectStore('kv').put(j,KEY)}).catch(()=>{})},
+  get(){return Promise.race([db().then(d=>new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(KEY);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),1500))])}}})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+addEventListener('pagehide',()=>{if(ready)save()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&ready)save()});
 const cnt=a=>a.filter(s=>S.done[s.id]).length;
 
 /* ---------- world geometry ---------- */
@@ -1225,22 +1237,36 @@ const card=$('card'),ov=$('ov'),cardBox=card.parentElement;
 const stepsBar=n=>`<div class="steps">${['이야기','미니게임','퀴즈','도장'].map((t,i)=>`<span class="${i<n?'ok':i===n?'on':''}">${i+1} ${t}</span>`).join('')}</div>`;
 function head(s,n){const big=n===0||n===4||n===undefined;return `<div class="chead"><div class="ctop"><div><span class="kicker">${s.food?'제주 맛집 탐험':'제주 탐험지'}</span><h2 id="ctitle">${s.name}</h2><p>${s.sub}</p></div><span class="stchip${S.done[s.id]?' got':''}">${S.done[s.id]?'도장 획득':'도장 미획득'}</span></div>${n===undefined?'':stepsBar(n)}${big?`<div class="cpic">${pic(s)}</div>`:''}</div><button class="x" type="button" data-act="close" aria-label="닫기">×</button>`}
 function open(id){SND.play('open');SND.duck(true);cur=STOPS.find(s=>s.id===id);qi=0;paused=true;keys={};target=null;dragging=false;ov.classList.add('show');showLearn()}
-function close(){SND.duck(false);ov.classList.remove('show');stopGame();cur=null;paused=false;keys={};near=null;act.classList.remove('show');render()}
+function close(){TTS.stop();SND.duck(false);ov.classList.remove('show');stopGame();cur=null;paused=false;keys={};near=null;act.classList.remove('show');render()}
+const TTS=(()=>{const sy=window.speechSynthesis;let voice=null,on=null;
+ const pick=()=>{const v=(sy&&sy.getVoices()||[]).filter(v=>/^ko/i.test(v.lang));voice=v.find(v=>/google/i.test(v.name))||v.find(v=>/female|여|yuna|heami|sunhi/i.test(v.name))||v[0]||null};
+ if(sy){pick();sy.onvoiceschanged=pick}
+ const clean=t=>String(t).replace(/<[^>]*>/g,' ').replace(/[①②③④]/g,' ').replace(/\s+/g,' ').trim();
+ function stop(){if(!sy)return;sy.cancel();if(on){on.classList.remove('on');on.closest('.cbody')?.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'))}on=null;SND.duck(!!cur)}
+ // parts: [[text, elementToHighlight?], ...]
+ function say(btn,parts){if(!sy)return;const was=on===btn;stop();if(was)return;on=btn;btn.classList.add('on');SND.duck(true);
+  parts.forEach(([t,el],i)=>{const u=new SpeechSynthesisUtterance(clean(t));u.lang='ko-KR';if(voice)u.voice=voice;u.rate=1.0;u.pitch=1.3;
+   u.onstart=()=>{if(on!==btn)return;el&&el.classList.add('reading')};u.onend=u.onerror=()=>{el&&el.classList.remove('reading');if(i===parts.length-1&&on===btn){btn.classList.remove('on');on=null}};sy.speak(u)})}
+ return {ok:!!sy,say,stop,btn:(id,label)=>sy?`<button class="spk" type="button" id="${id}" aria-label="${label||'읽어 주기'}"><svg viewBox="0 0 24 24" fill="none" stroke="#4A2810" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#FFD27A"/><path class="w1" d="M16.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>`:''};
+})();
+const INTRO=['자, 잘 들어 봐!','우와, 재밌는 이야기 들려줄게!','두근두근, 알려 줄게!','이거 알면 친구들한테 자랑할 수 있어!'];
 function showLearn(){
- card.innerHTML=head(cur,0)+`<div class="cbody"><p class="lead">알고 가면 더 재밌어!</p><div class="say"><span class="av" style="background-image:url(${ART[S.turn?'k_s_front1':'k_h_front1']})" aria-hidden="true"></span><ul class="facts">${cur.facts.map(f=>`<li>${f}</li>`).join('')}</ul></div><div class="row"><button class="btn" type="button" data-act="${cur.game?'game':'quiz'}">${cur.game?'미니게임 도전!':'퀴즈 도전!'}</button><span class="who">${esc(S.names[S.turn])} 차례</span></div></div>`;
+ card.innerHTML=head(cur,0)+`<div class="cbody"><p class="lead">알고 가면 더 재밌어! ${TTS.btn('spkL','이야기 읽어 주기')}</p><div class="say"><span class="av" style="background-image:url(${ART[S.turn?'k_s_front1':'k_h_front1']})" aria-hidden="true"></span><ul class="facts">${cur.facts.map(f=>`<li>${f}</li>`).join('')}</ul></div><div class="row"><button class="btn" type="button" data-act="${cur.game?'game':'quiz'}">${cur.game?'미니게임 도전!':'퀴즈 도전!'}</button><span class="who">${esc(S.names[S.turn])} 차례</span></div></div>`;
  cardBox.scrollTop=0;
+ const sb=$('spkL');if(sb)sb.onclick=()=>{const li=[...card.querySelectorAll('.facts li')];TTS.say(sb,[[INTRO[Math.floor(Math.random()*INTRO.length)]+' '+cur.name+' 이야기야.'],...li.map(e=>[e.textContent,e]),['다 들었으면, 이제 도전해 볼까?']])};
 }
 function showQuiz(){
  const q=cur.qs[qi];firstTry=true;
- card.innerHTML=head(cur,2)+`<div class="cbody"><p class="who">퀴즈 ${qi+1} / ${cur.qs.length} · ${esc(S.names[S.turn])} 차례</p><div class="qhead"><span class="qq">Q</span><p class="q jua">${q.q}</p></div><div class="opts">${q.o.map((o,i)=>`<button class="opt" type="button" data-opt="${i}">${'①②③④'[i]} ${o}</button>`).join('')}</div><p class="msg" id="msg" aria-live="polite"></p></div>`;
+ card.innerHTML=head(cur,2)+`<div class="cbody"><p class="who">퀴즈 ${qi+1} / ${cur.qs.length} · ${esc(S.names[S.turn])} 차례</p><div class="qhead"><span class="qq">Q</span><p class="q jua">${q.q}</p>${TTS.btn('spkQ','문제 읽어 주기')}</div><div class="opts">${q.o.map((o,i)=>`<button class="opt" type="button" data-opt="${i}">${'①②③④'[i]} ${o}</button>`).join('')}</div><p class="msg" id="msg" aria-live="polite"></p></div>`;
  cardBox.scrollTop=0;
+ const sb=$('spkQ');if(sb)sb.onclick=()=>TTS.say(sb,[['문제! '+q.q,card.querySelector('.qhead .q')],...[...card.querySelectorAll('.opt')].map((b,i)=>[(i+1)+'번, '+b.textContent,b]),['정답은 뭘까?']]);
 }
 function answer(i,btn){
  const q=cur.qs[qi];
  if(i===q.a){
   SND.play('ok');btn.classList.add('ok');card.querySelectorAll('.opt').forEach(b=>b.disabled=true);
   const give=firstTry&&!S.done[cur.id];if(give)S.score[S.turn]++;
-  $('msg').innerHTML=`<b class="jua" style="font-size:20px">정답!</b> ${q.why} ${give?'귤 1개 획득!':''}`;
+  TTS.stop();$('msg').innerHTML=`<b class="jua" style="font-size:20px">정답!</b> ${q.why} ${give?'귤 1개 획득!':''} ${TTS.btn('spkA','설명 읽어 주기')}`;{const sb=$('spkA');if(sb)sb.onclick=()=>TTS.say(sb,[['딩동댕! 정답! '+q.why]])}
   const last=qi>=cur.qs.length-1;
   $('msg').insertAdjacentHTML('afterend',`<div class="row"><button class="btn" type="button" data-act="${last?'stamp':'next'}">${last?'도장 받기':'다음 문제'}</button></div>`);
   card.querySelector('.row .btn').scrollIntoView({block:'nearest'});save();
@@ -1253,8 +1279,9 @@ function answer(i,btn){
 function showStamp(){SND.play('stamp');
  const again=S.done[cur.id];S.done[cur.id]=true;if(S.goal===cur.id)S.goal=null;const who=S.names[S.turn],wi=S.turn;
  if(!again)S.turn=(S.turn+1)%2;save();
- card.innerHTML=head(cur,4)+`<div class="cbody" style="text-align:center"><img class="expr" src="${ART[wi?'e_s_joy':'e_h_joy']}" alt=""><div class="big-stamp${cur.food?' f':''}">${cur.food?'냠냠<br>맛집':'참<br>잘했어요'}</div><p class="jua" style="font-size:22px;margin:0">${esc(who)}, ${cur.food?'맛집':'장소'} 도장 쾅!</p><div class="mission" style="text-align:left"><b class="jua" style="font-size:19px">여행 가서 해 볼 미션</b><br>${cur.mission}</div><div class="row" style="justify-content:center"><button class="btn" type="button" data-act="close">다시 탐험하러 가기</button></div><p class="who">${again?'':'이제 '+esc(S.names[S.turn])+' 차례! 앞장서서 걸어가요.'}</p></div>`;
+ card.innerHTML=head(cur,4)+`<div class="cbody" style="text-align:center"><img class="expr" src="${ART[wi?'e_s_joy':'e_h_joy']}" alt=""><div class="big-stamp${cur.food?' f':''}">${cur.food?'냠냠<br>맛집':'참<br>잘했어요'}</div><p class="jua" style="font-size:22px;margin:0">${esc(who)}, ${cur.food?'맛집':'장소'} 도장 쾅!</p><div class="mission" style="text-align:left"><b class="jua" style="font-size:19px">여행 가서 해 볼 미션</b> ${TTS.btn('spkM','미션 읽어 주기')}<br>${cur.mission}</div><div class="row" style="justify-content:center"><button class="btn" type="button" data-act="close">다시 탐험하러 가기</button></div><p class="who">${again?'':'이제 '+esc(S.names[S.turn])+' 차례! 앞장서서 걸어가요.'}</p></div>`;
  cardBox.scrollTop=0;
+ const sb=$('spkM');if(sb)sb.onclick=()=>TTS.say(sb,[['여행 가서 해 볼 미션! '+cur.mission]]);
 }
 
 /* ---------- mini games ---------- */
@@ -1389,10 +1416,10 @@ const GAMES={
   const T=[{n:'별',x:58,y:42,s:'<path d="M0-9l2.6 6 6.4.6-4.8 4.2 1.5 6.3L0 4.8-5.7 8.1-4.2 1.8-9-2.4l6.4-.6z" fill="#fff6c0" opacity=".8"/>'},
    {n:'하트',x:226,y:156,s:'<path d="M0 7C-10 0-8-8-3-8 0-8 0-5 0-5s0-3 3-3c5 0 7 8-3 15z" fill="#ff9fbf" opacity=".75"/>'},
    {n:'새',x:196,y:48,s:'<path d="M-10 0q5-6 10 0q5-6 10 0" stroke="#2b3a4a" stroke-width="2.5" fill="none" opacity=".75"/>'},
-   {n:'달',x:262,y:30,s:'<path d="M3-9a9 9 0 1 0 0 18a7 7 0 1 1 0-18z" fill="#fffbe0" opacity=".85"/>'},
+   {n:'달',x:258,y:34,s:'<path d="M2.1-8.7A9 9 0 1 0 8.3 3.5A7 7 0 1 1 2.1-8.7z" fill="#fff3b0" opacity=".9"/>'},
    {n:'포도',x:82,y:170,s:'<g fill="#7b3fa0" opacity=".7"><circle cx="-4" cy="-4" r="4"/><circle cx="4" cy="-4" r="4"/><circle cx="0" cy="3" r="4"/></g>'}];
   let got=0;
-  box.innerHTML=`<svg viewBox="0 0 300 200" class="art" role="img" aria-label="숨은 그림이 있는 그림"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d4a7a"/><stop offset=".55" stop-color="#e9a27a"/><stop offset="1" stop-color="#f6d8b0"/></linearGradient></defs><rect width="300" height="200" fill="url(#pg)"/><circle cx="150" cy="118" r="70" fill="#ffd38a" opacity=".5"/><circle cx="108" cy="72" r="28" fill="#ff8a6a" opacity=".3"/><rect x="170" y="80" width="60" height="60" fill="#6fa8c8" opacity=".3" transform="rotate(12 200 110)"/><path d="M0 150 Q60 112 120 140 T240 130 T300 140 V200 H0Z" fill="#5f8f6a"/><path d="M0 176 Q80 150 160 172 T300 168 V200 H0Z" fill="#3f6f55"/><path d="M30 120c20-30 40-30 60 0" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/>${T.map((t,i)=>`<g class="tg" data-i="${i}" transform="translate(${t.x} ${t.y})">${t.s}<circle r="20" fill="transparent"/></g>`).join('')}</svg><div class="chips">${T.map((t,i)=>`<span id="tc${i}">${t.n}</span>`).join('')}</div>`;
+  box.innerHTML=`<svg viewBox="0 0 300 200" class="art" role="img" aria-label="숨은 그림이 있는 그림"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d4a7a"/><stop offset=".55" stop-color="#e9a27a"/><stop offset="1" stop-color="#f6d8b0"/></linearGradient></defs><rect width="300" height="200" fill="url(#pg)"/><circle cx="150" cy="118" r="70" fill="#ffd38a" opacity=".5"/><circle cx="108" cy="72" r="28" fill="#ff8a6a" opacity=".3"/><rect x="170" y="80" width="60" height="60" fill="#6fa8c8" opacity=".3" transform="rotate(12 200 110)"/><path d="M0 150 Q60 112 120 140 T240 130 T300 140 V200 H0Z" fill="#5f8f6a"/><path d="M0 176 Q80 150 160 172 T300 168 V200 H0Z" fill="#3f6f55"/><path d="M30 120c20-30 40-30 60 0" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/>${T.map((t,i)=>`<g class="tg" data-i="${i}" transform="translate(${t.x} ${t.y})">${t.s}<circle r="24" fill="transparent"/></g>`).join('')}</svg><div class="chips">${T.map((t,i)=>`<span id="tc${i}">${t.n}</span>`).join('')}</div>`;
   box.onclick=e=>{const g=e.target.closest('.tg');if(!g||g.dataset.f)return;g.dataset.f=1;g.insertAdjacentHTML('beforeend','<circle r="15" fill="none" stroke="#ff8a1f" stroke-width="3.5"/>');$('tc'+g.dataset.i).classList.add('ok');got++;msg(`${T[g.dataset.i].n} 찾았다!`);if(got>=T.length){box.onclick=null;gameDone('숨은 그림 5개를 모두 찾았어요! 오래 바라보니 보이죠?')}};
  },
  safe(q,box){orderGame(q,box,'지진이 났어요! 해야 할 일을 순서대로 눌러요.',['튼튼한 책상 밑에 들어가 머리 보호하기','흔들림이 멈추면 문을 열어 나갈 길 만들기','엘리베이터 말고 계단으로 내려가기','넓은 공터로 대피하기'],'대피 성공! 소방관 선생님께 칭찬받을 실력!')},
@@ -1446,10 +1473,20 @@ const GAMES={
  },
  bang(q,box){
   q.textContent='방어가 낚싯바늘 바로 밑에 올 때 "낚싯줄 내리기!"를 눌러요. 3마리!';
-  box.innerHTML=`<div class="arena" id="ar" style="background:linear-gradient(#bfe9f5 0,#bfe9f5 18%,#1a9bb5 19%,#0b4f78)"><div style="position:absolute;left:50%;top:6%;width:70px;height:22px;margin-left:-35px;background:#8a5a2b;border-radius:0 0 30px 30px"></div><div id="line" style="position:absolute;left:50%;top:14%;width:2px;height:30%;background:#fff"></div><div style="position:absolute;left:calc(50% - 6px);top:44%;width:12px;height:12px;border:3px solid #fff;border-top:0;border-radius:0 0 8px 8px"></div><div id="fishb" style="position:absolute;top:62%;width:80px;height:50px">${SV.fish('#3c6f9e')}</div></div><div class="hud"><button class="btn" type="button" id="cast">낚싯줄 내리기!</button><span class="jua" style="font-size:22px">방어 <span id="fc">0</span> / 3</span></div>`;
-  let got=0,sp=1.6,t0=0,cool=0;const ar=$('ar'),f=$('fishb');let fx=0;
-  loop((dt,t)=>{if(!t0)t0=t;const W2=ar.clientWidth,ph=(t-t0)/1000*sp;fx=W2/2+Math.sin(ph)*(W2*.38);const dir=Math.cos(ph)>0?1:-1;f.style.transform=`translate(${fx-40}px,0) scaleX(${-dir})`;cool=Math.max(0,cool-dt)});
-  $('cast').onclick=()=>{if(cool>0||got>=3)return;cool=.6;const W2=ar.clientWidth;if(Math.abs(fx-W2/2)<38){got++;$('fc').textContent=got;sp+=.5;msg('잡았다! 큰 방어!');if(got>=3){$('cast').disabled=true;gameDone('방어 3마리 낚시 성공!')}}else msg('아직이에요! 방어가 바늘 밑에 올 때 눌러요.')};
+  box.innerHTML=`<div class="arena" id="ar" style="background:linear-gradient(#bfe9f5 0,#bfe9f5 18%,#1a9bb5 19%,#0b4f78)"><div style="position:absolute;left:50%;top:6%;width:70px;height:22px;margin-left:-35px;background:#8a5a2b;border-radius:0 0 30px 30px"></div><div id="line" style="position:absolute;left:50%;top:14%;width:2px;height:30%;background:#fff"></div><div id="hook" style="position:absolute;left:calc(50% - 6px);top:44%;width:12px;height:12px;border:3px solid #fff;border-top:0;border-radius:0 0 8px 8px"></div><div id="fishb" style="position:absolute;top:62%;width:80px;height:50px">${SV.fish('#3c6f9e')}</div></div><div class="hud"><button class="btn" type="button" id="cast">낚싯줄 내리기!</button><span class="jua" style="font-size:22px">방어 <span id="fc">0</span> / 3</span></div>`;
+  let got=0,sp=1.4,ph=0,mode=0,d=0,hooked=false,fy=0;const ar=$('ar'),f=$('fishb'),ln=$('line'),hk=$('hook'),cb=$('cast');let fx=0;
+  // mode 0 대기, 1 내려가는 중, 2 올라오는 중
+  loop(dt=>{const W2=ar.clientWidth,H2=ar.clientHeight;
+   if(!hooked){ph+=dt*sp;fx=W2/2+Math.sin(ph)*(W2*.38)}
+   if(mode===1){d=Math.min(1,d+dt*3.2);if(d>=1){mode=2;if(Math.abs(fx-W2/2)<44){hooked=true;fx=W2/2;SND.play('ok');msg('걸렸다! 끌어올려요!')}else{SND.play('no');msg('놓쳤어요! 방어가 바늘 바로 밑에 올 때 눌러요.')}}}
+   else if(mode===2){d=Math.max(0,d-dt*(hooked?1.6:2.6));if(d<=0){mode=0;cb.disabled=got>=3;
+     if(hooked){hooked=false;got++;$('fc').textContent=got;sp+=.45;ph=Math.random()<.5?-1.4:1.7;
+      if(got>=3){cb.disabled=true;gameDone('방어 3마리 낚시 성공!')}else msg('잡았다! 큰 방어! '+got+'마리')}}}
+   const top=H2*.14,rest=H2*.30,deep=H2*.62+6-top,len=rest+(deep-rest)*d;
+   ln.style.height=len+'px';hk.style.top=(top+len)+'px';
+   fy=hooked?(top+len+4)-(H2*.62):0;
+   const dir=Math.cos(ph)>0?1:-1;f.style.transform=`translate(${fx-40}px,${fy}px) ${hooked?'rotate(80deg)':'scaleX('+(-dir)+')'}`});
+  cb.onclick=()=>{if(mode||got>=3)return;mode=1;cb.disabled=true;SND.play('tap')};
  },
  godeung(q,box){pickGame(q,box,{prompt:'등에 물결무늬가 있는 파란 고등어만 6마리 골라요!',good:SV.fish('#2c8a8a',1),bad:[SV.fish('#e0604a'),SV.fish('#c9a26a')],need:6,unit:'고등어',bg:'linear-gradient(#cfe9f2,#9ccfe0)',hit:'고등어 맞아요!',miss:'그건 다른 물고기예요. 무늬를 봐요!',done:'고등어 박사 탄생!'})},
  jeonbok(q,box){moleGame(q,box,{prompt:'해녀처럼! 바위 틈에 나타난 전복을 재빨리 눌러요.',item:SV.abalone,need:6,time:1250,unit:'전복',bg:'linear-gradient(#1a9bb5,#0b4f78)',hole:'radial-gradient(circle at 40% 35%,#7d8589,#3a4043)',hit:'전복 땄다!',done:'해녀 할머니처럼 전복 6개!'})},
@@ -1514,7 +1551,7 @@ card.addEventListener('click',e=>{
  if(o&&!o.disabled)return answer(+o.dataset.opt,o);
  if(sl){slotPick(sl.dataset.id,true);return}
  if(!a)return;const x=a.dataset.act;
- if(x==='close')close();else if(x==='game')showGame();else if(x==='quiz'){stopGame();qi=0;showQuiz()}
+ TTS.stop();if(x==='close')close();else if(x==='game')showGame();else if(x==='quiz'){stopGame();qi=0;showQuiz()}
  else if(x==='next'){qi++;showQuiz()}else if(x==='stamp')showStamp();
 });
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
@@ -1527,10 +1564,12 @@ function slotPick(id,fromModal){
 $('passbody').addEventListener('click',e=>{const b=e.target.closest('.slot');if(b)slotPick(b.dataset.id,false)});
 $('players').addEventListener('click',e=>{const b=e.target.closest('[data-turn]');if(!b)return;const i=+b.dataset.turn;if(i===S.turn)return;S.turn=i;target=null;keys={};renderPlayers();renderCounts();save();toast(S.names[i]+' 차례! 앞장서서 탐험해요');SND.play('near')});
 
-$('reset').addEventListener('click',()=>{const b=$('reset');if(b.dataset.sure){S.score=[0,0];S.done={};S.found={};S.heard={};S.turn=0;S.goal=null;kids.forEach((k,i)=>{k.x=START[i][0];k.y=START[i][1]});cam.x=kids[0].x;cam.y=kids[0].y;delete b.dataset.sure;b.textContent='처음부터 다시 하기';render()}else{b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르면 지워져요'}});
+$('reset').addEventListener('click',()=>{const b=$('reset');if(b.dataset.sure){S.score=[0,0];S.done={};S.found={};S.heard={};S.turn=0;S.goal=null;kids.forEach((k,i)=>{k.x=START[i][0];k.y=START[i][1]});cam.x=kids[0].x;cam.y=kids[0].y;delete b.dataset.sure;b.textContent='처음부터 다시 하기';save();render()}else{b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르면 지워져요'}});
 
 function loadImgs(){return Promise.all(Object.entries(ART).map(([k,d])=>new Promise(r=>{const im=new Image();im.onload=()=>{imgs['art_'+k]=im;r()};im.onerror=r;im.src=d})).concat(Object.entries(IC).map(([k,svg])=>new Promise(r=>{const im=new Image();im.onload=()=>{imgs[k]=im;r()};im.onerror=r;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"'))}))))}
 async function boot(d){
+ if(!(d&&d.names)){let ls=null;try{ls=JSON.parse(localStorage.getItem(KEY))}catch(e){}let ib=null;try{ib=JSON.parse(await IDB.get())}catch(e){}
+  d=prog(ib)>prog(ls)||(prog(ib)===prog(ls)&&ib&&ls&&(ib.at||0)>(ls.at||0))?ib:ls}
  load(d);
  if(S.pos)S.pos.forEach((p,i)=>{if(p&&walk(p[0],p[1])){kids[i].x=p[0];kids[i].y=p[1]}});
  cam.x=kids[S.turn].x;cam.y=kids[S.turn].y;render();size();
