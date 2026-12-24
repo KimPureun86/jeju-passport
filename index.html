@@ -1286,7 +1286,7 @@ function answer(i,btn){
 function showStamp(){SND.play('stamp');
  const again=S.done[cur.id];S.done[cur.id]=true;if(S.goal===cur.id)S.goal=null;const who=S.names[S.turn],wi=S.turn;
  if(!again)S.turn=(S.turn+1)%2;save();
- card.innerHTML=head(cur,4)+`<div class="cbody" style="text-align:center"><img class="expr" src="${ART[wi?'e_s_joy':'e_h_joy']}" alt=""><div class="big-stamp${cur.food?' f':''}">${cur.food?'냠냠<br>맛집':'참<br>잘했어요'}</div><p class="jua" style="font-size:22px;margin:0">${esc(who)}, ${cur.food?'맛집':'장소'} 도장 쾅!</p><div class="mission" style="text-align:left"><b class="jua" style="font-size:19px">여행 가서 해 볼 미션</b> ${TTS.btn('spkM','미션 읽어 주기')}<br>${cur.mission}</div><div class="row" style="justify-content:center"><button class="btn" type="button" data-act="close">다시 탐험하러 가기</button></div><p class="who">${again?'':'이제 '+esc(S.names[S.turn])+' 차례! 앞장서서 걸어가요.'}</p></div>`;
+ card.innerHTML=head(cur,4)+`<div class="cbody" style="text-align:center"><img class="expr" src="${ART[wi?'e_s_joy':'e_h_joy']}" alt=""><div class="big-stamp${cur.food?' f':''}">${cur.food?'냠냠<br>맛집':'탐험<br>완료'}</div><p class="jua" style="font-size:22px;margin:0">${esc(who)}, ${cur.food?'맛집':'장소'} 도장 쾅!</p><div class="mission" style="text-align:left"><b class="jua" style="font-size:19px">여행 가서 해 볼 미션</b> ${TTS.btn('spkM','미션 읽어 주기')}<br>${cur.mission}</div><div class="row" style="justify-content:center"><button class="btn" type="button" data-act="close">다시 탐험하러 가기</button></div><p class="who">${again?'':'이제 '+esc(S.names[S.turn])+' 차례! 앞장서서 걸어가요.'}</p></div>`;
  cardBox.scrollTop=0;
  const sb=$('spkM');if(sb)sb.onclick=()=>TTS.say(sb,[['여행 가서 해 볼 미션! '+cur.mission]]);
 }
