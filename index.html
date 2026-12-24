@@ -16,6 +16,36 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 *{-webkit-tap-highlight-color:transparent}
+.mapov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:10px;background:rgba(74,40,16,.6)}
+.mapov.show{display:flex}
+.mappanel{position:relative;overflow-x:hidden;box-sizing:border-box;background:#FFFBF2;border:4px solid #4A2810;border-radius:24px;box-shadow:0 6px 0 #4A2810;padding:12px;max-height:calc(100dvh - 20px);overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.maphead{display:flex;align-items:center;gap:10px;padding-right:52px;flex-wrap:wrap}
+.maphead h2{margin:0;font:24px Jua,sans-serif;color:#4A2810}
+.maphead .x{position:absolute;top:8px;right:8px}
+.maplg{font:14px Jua,sans-serif;color:#6b4636;display:flex;align-items:center;gap:5px}
+.maplg i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-left:4px}
+.lg-me{background:#FF8A1F;box-shadow:0 0 0 3px #fff,0 0 0 5px #FF8A1F}.lg-ok{background:#2EBD6B;border:2px solid #fff;box-shadow:0 0 0 2px #2EBD6B}
+.mapbox{position:relative;border:3px solid #4A2810;border-radius:16px;overflow:hidden;background:#1593a8;touch-action:manipulation;flex:none}
+.mapbox canvas{display:block;width:100%;height:100%}
+.mapview{position:absolute;border:3px dashed #fff;border-radius:6px;box-shadow:0 0 0 2px rgba(74,40,16,.5);pointer-events:none}
+.mpin{position:absolute;width:var(--pz,34px);height:var(--pz,34px);margin:calc(var(--pz,34px)/-2) 0 0 calc(var(--pz,34px)/-2);border-radius:50%;border:3px solid #4A2810;background:#FFF6DC center/contain no-repeat;padding:0;cursor:pointer;box-shadow:0 2px 0 #4A2810}
+.mpin.food{border-radius:10px;border-color:#1D6B68}
+.mpin.done::after{content:"";position:absolute;right:-7px;top:-7px;width:16px;height:16px;border-radius:50%;background:#2EBD6B url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5' stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain;border:2px solid #fff}
+.mpin.goal{border-color:#2EE57D;box-shadow:0 0 0 4px #2EE57D,0 2px 0 #4A2810;animation:mpg 1.2s ease-in-out infinite}
+.mpin.sel{transform:scale(1.35);z-index:3;border-color:#FF8A1F;box-shadow:0 0 0 4px #FFD27A,0 2px 0 #4A2810}
+@keyframes mpg{50%{box-shadow:0 0 0 8px rgba(46,229,125,.35),0 2px 0 #4A2810}}
+.mkid{position:absolute;width:34px;height:34px;margin:-30px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:#fff center 12%/170% no-repeat;pointer-events:none;z-index:4;box-shadow:0 2px 0 rgba(74,40,16,.6)}
+.mkid.me{width:44px;height:44px;margin:-38px 0 0 -22px;border-color:#FF8A1F;z-index:5}
+.mkid.me::before{content:"";position:absolute;inset:-9px;border-radius:50%;border:4px solid #FF8A1F;animation:mkp 1.3s ease-out infinite}
+.mkid b{position:absolute;left:50%;top:100%;transform:translate(-50%,4px);background:#FF8A1F;color:#fff;font:13px/1 Jua,sans-serif;padding:3px 7px;border-radius:999px;white-space:nowrap;border:2px solid #fff}
+.mkid:not(.me) b{background:#6b4636}
+@keyframes mkp{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.5);opacity:0}}
+.mapinfo{display:flex;align-items:center;gap:10px;min-height:64px;background:#F7EBD3;border:3px solid #4A2810;border-radius:16px;padding:8px 10px}
+.mapinfo img{width:56px;height:56px;object-fit:contain;flex:none}
+.mapinfo .mt{flex:1;min-width:0}.mapinfo .mt b{display:block;font:19px Jua,sans-serif;color:#4A2810}.mapinfo .mt span{font-size:14px;color:#6b4636}
+.mapinfo .btn{min-height:46px;font-size:16px;padding:6px 14px;flex:none}
+.mapinfo p{margin:0;font:16px Jua,sans-serif;color:#6b4636}
+@media (prefers-reduced-motion:reduce){.mpin.goal,.mkid.me::before{animation:none}}
 body{background:var(--sea);color:var(--ink);font:17px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;touch-action:manipulation}
 body.full{overflow:hidden}
 h1,h2,h3,button,.jua{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
@@ -368,11 +398,19 @@ footer p{background:rgba(255,251,242,.6);border:2px dashed var(--oak);border-rad
     <div class="tip" id="tiptext"></div>
     <div class="counts">
      <button class="hb" id="passbtn" type="button" aria-label="여권 열기"><i id="c1"></i><u id="c2"></u><s id="c3"></s></button>
+     <button class="hb" id="mapbtn" type="button" aria-label="전체 지도 보기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z" fill="#CDEBD9"/><path d="M9 4v14M15 6v14"/></svg>지도</button>
      <button class="hb" id="fullbtn" type="button">크게 보기</button>
     </div>
    </div>
    <div id="toast" aria-live="polite"></div>
    <button id="act" type="button"></button>
+  </div>
+  <div class="mapov" id="mapov" role="dialog" aria-modal="true" aria-labelledby="maptitle">
+   <div class="mappanel">
+    <div class="maphead"><h2 id="maptitle">전체 지도</h2><span class="maplg"><i class="lg-me"></i>내 위치 <i class="lg-ok"></i>탐험 완료</span><button class="x" type="button" id="mapx" aria-label="지도 닫기">×</button></div>
+    <div class="mapbox" id="mapbox"><canvas id="mapcv"></canvas><div class="mapview" id="mapview"></div><div id="mappins"></div></div>
+    <div class="mapinfo" id="mapinfo"></div>
+   </div>
   </div>
  </div>
 </header>
@@ -1215,6 +1253,37 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 act.addEventListener('click',()=>{if(near)open(near.id)});
 function setFull(on){world.classList.toggle('full',on);document.body.classList.toggle('full',on);$('fullbtn').textContent=on?'작게 보기':'크게 보기';size()}
 $('fullbtn').addEventListener('click',()=>setFull(!world.classList.contains('full')));
+
+/* ---------- whole-island map ---------- */
+const MAPV={x0:60,y0:120,x1:3540,y1:1990};// island area shown on the big map
+const MAP=(()=>{const ov=$('mapov'),box=$('mapbox'),mc=$('mapcv'),pins=$('mappins'),info=$('mapinfo'),vw=$('mapview');let baseW=0,sel=null,wasPaused=false;document.body.appendChild(ov);
+ const MW=MAPV.x1-MAPV.x0,MH=MAPV.y1-MAPV.y0;
+ const pct=(x,y)=>[(x-MAPV.x0)/MW*100,(y-MAPV.y0)/MH*100];
+ function layout(){const pad=24+24,maxW=Math.min(innerWidth-pad,1000),maxH=innerHeight-20-24-46-90-24;let w=maxW,h=w*MH/MW;if(h>maxH){h=Math.max(160,maxH);w=h*MW/MH}
+  box.style.width=w+'px';box.style.height=h+'px';box.parentElement.style.width=(w+32)+'px';return w}
+ function drawBase(w){const d=Math.min(2,devicePixelRatio||1),k=w*d/MW;mc.width=Math.round(w*d);mc.height=Math.round(w*MH/MW*d);const g=mc.getContext('2d');
+  g.fillStyle='#1593a8';g.fillRect(0,0,mc.width,mc.height);g.setTransform(k,0,0,k,-MAPV.x0*k,-MAPV.y0*k);
+  try{drawWorld(g,[MAPV.x0-60,MAPV.y0-60,MAPV.x1+60,MAPV.y1+60])}catch(e){}baseW=w}
+ function pinsHTML(w){const pz=Math.round(Math.max(26,Math.min(46,w/13)));box.style.setProperty('--pz',pz+'px');const gs=goalStop();
+  pins.innerHTML=STOPS.map(st=>{const [l,t]=pct(st.at[0],st.at[1]);const im=ART[st.id]||thumbs[st.id]||'';
+   return `<button class="mpin${st.food?' food':''}${S.done[st.id]?' done':''}${gs&&gs.id===st.id?' goal':''}${sel===st.id?' sel':''}" type="button" data-id="${st.id}" aria-label="${st.name}${S.done[st.id]?' 탐험 완료':''}" style="left:${l}%;top:${t}%;background-image:url(${im})"></button>`}).join('')
+  +[0,1].map(i=>{const [l,t]=pct(kids[i].x,kids[i].y);const me=i===S.turn;return `<div class="mkid${me?' me':''}" style="left:${l}%;top:${t}%;background-image:url(${ART[i?'k_s_front1':'k_h_front1']})"><b>${me?esc(S.names[i])+' (나)':esc(S.names[i])}</b></div>`}).join('');
+  const v=view();const [a,b]=pct(v.x0,v.y0),[c,d2]=pct(v.x0+v.vw,v.y0+v.vh);vw.style.cssText=`left:${a}%;top:${b}%;width:${c-a}%;height:${d2-b}%`}
+ function showInfo(){const st=sel&&STOPS.find(x=>x.id===sel);
+  if(!st){const L=kids[S.turn];const n=STOPS.filter(x=>!S.done[x.id]).length;info.innerHTML=`<p>주황색 동그라미가 ${esc(S.names[S.turn])} 위치예요. 하얀 점선 네모가 지금 보이는 화면이에요. 그림을 누르면 이름이 나와요! (남은 곳 ${n}개)</p>`;return}
+  const im=ART[st.id]||thumbs[st.id]||'';const done=S.done[st.id];const isGoal=S.goal===st.id;
+  info.innerHTML=`<img src="${im}" alt=""><div class="mt"><b>${st.name}</b><span>${done?'탐험 완료! ':''}${st.sub}</span></div>${done?'':`<button class="btn" type="button" id="mapgo">${isGoal?'안내 중이에요':'여기로 가자!'}</button>`}`;
+  const gb=$('mapgo');if(gb)gb.onclick=()=>{S.goal=st.id;save();renderPass();hide();toast(`${st.name}(으)로 가자!`);SND.play('near')}}
+ function render(){const w=layout();if(Math.abs(w-baseW)>2||!baseW)drawBase(w);pinsHTML(w);showInfo()}
+ function show(){if(!ready)return;wasPaused=paused;paused=true;keys={};target=null;dragging=false;sel=null;ov.classList.add('show');render();SND.play('open');$('mapx').focus({preventScroll:true})}
+ function hide(){ov.classList.remove('show');paused=wasPaused;sel=null}
+ pins.addEventListener('click',e=>{const b=e.target.closest('.mpin');if(!b)return;sel=sel===b.dataset.id?null:b.dataset.id;SND.play('tap');pinsHTML(baseW);showInfo()});
+ $('mapx').addEventListener('click',hide);ov.addEventListener('click',e=>{if(e.target===ov)hide()});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('show'))hide()});
+ addEventListener('resize',()=>{if(ov.classList.contains('show'))render()});
+ return {show,hide,dirty(){baseW=0}};
+})();
+$('mapbtn').addEventListener('click',()=>MAP.show());
 $('passbtn').addEventListener('click',()=>{paused=true;keys={};target=null;cur=null;ov.classList.add('show');
  card.innerHTML=`<div class="chead" style="--hue:#ffe3c4"><div><h2 id="ctitle">탐험 여권</h2><p>가고 싶은 곳을 누르면 화살표가 길을 알려줘요</p></div></div><button class="x" type="button" data-act="close" aria-label="닫기">×</button><div class="cbody">${passHTML()}</div>`;card.scrollTop=0});
 
@@ -1248,7 +1317,8 @@ function close(){TTS.stop();SND.duck(false);ov.classList.remove('show');stopGame
 const TTS=(()=>{const sy=window.speechSynthesis;let voice=null,on=null;
  const pick=()=>{const v=(sy&&sy.getVoices()||[]).filter(v=>/^ko/i.test(v.lang));voice=v.find(v=>/google/i.test(v.name))||v.find(v=>/female|여|yuna|heami|sunhi/i.test(v.name))||v[0]||null};
  if(sy){pick();sy.onvoiceschanged=pick}
- const clean=t=>String(t).replace(/<[^>]*>/g,' ').replace(/[①②③④]/g,' ').replace(/\s+/g,' ').trim();
+ const UNIT=[[/(\d)\s*km(?![a-z])/gi,'$1킬로미터'],[/(\d)\s*cm(?![a-z])/gi,'$1센티미터'],[/(\d)\s*mm(?![a-z])/gi,'$1밀리미터'],[/(\d)\s*kg(?![a-z])/gi,'$1킬로그램'],[/(\d)\s*m(?![a-z])/g,'$1미터'],[/(\d)\s*g(?![a-z])/g,'$1그램'],[/(\d)\s*(℃|°C)/g,'$1도'],[/(\d)\s*%/g,'$1퍼센트'],[/(\d)\s*[~∼]\s*(\d)/g,'$1에서 $2'],[/\s*\([A-Za-z][A-Za-z\s]*\)/g,''],[/[~∼]/g,'']];
+ const clean=t=>{let x=String(t).replace(/<[^>]*>/g,' ').replace(/[①②③④]/g,' ');for(const [r,v] of UNIT)x=x.replace(r,v);return x.replace(/\s+/g,' ').trim()};
  function stop(){if(!sy)return;sy.cancel();if(on){on.classList.remove('on');on.closest('.cbody')?.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'))}on=null;SND.duck(!!cur)}
  // parts: [[text, elementToHighlight?], ...]
  function say(btn,parts){if(!sy)return;const was=on===btn;stop();if(was)return;on=btn;btn.classList.add('on');SND.duck(true);
